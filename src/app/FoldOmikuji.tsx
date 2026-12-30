@@ -136,7 +136,7 @@ const drawSlip = (
   ctx.fillText("御 神 籤", TEX_W / 2, 88);
   ctx.font = `17px ${mincho}`;
   ctx.textAlign = "left";
-  ctx.fillText("令和八年", 44, 76);
+  ctx.fillText("令和九年", 44, 76);
   ctx.fillText("新春", 44, 100);
   ctx.textAlign = "right";
   ctx.fillText("一撃必中", TEX_W - 44, 76);
@@ -481,7 +481,7 @@ export default function FoldOmikuji({ data }: Props) {
       data.translation +
       data.ticket +
       data.details.map((d) => d.label + d.value).join("") +
-      "御神籤令和八年新春一撃必中第番【解説】";
+      "御神籤令和九年新春一撃必中第番【解説】";
     let needsRender = true;
     Promise.all([
       document.fonts.load(`40px ${brushFont}`, allText),

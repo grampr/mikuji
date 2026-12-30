@@ -68,7 +68,9 @@ async function authenticate(
   const callback = origin + "/api/auth/callback";
   const params = url.searchParams;
   const clear = cookie(flow, "", 0);
-  const fail = () => redirect(origin + "/?login=error", clear);
+  let phase = "callback";
+  const fail = (reason = phase) =>
+    redirect(origin + "/?login=error&step=" + reason, clear);
   const code = params.get("code");
   if (!browser || params.get("iss") !== issuer || !code) return fail();
   const verifier = await db
@@ -77,10 +79,15 @@ async function authenticate(
     )
     .bind(params.get("state"), hash(browser), Date.now())
     .first<string>("verifier");
-  if (!verifier) return fail();
+  if (!verifier) return fail("state");
+  phase = "exchange";
   try {
     const res = await fetch(issuer + "/oauth/token", {
       method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        Accept: "application/json",
+      },
       redirect: "error",
       signal: AbortSignal.timeout(10000),
       body: new URLSearchParams({
@@ -90,17 +97,18 @@ async function authenticate(
         redirect_uri: callback,
         code_verifier: verifier,
         resource,
-      }),
+      }).toString(),
     });
-    if (!res.ok) return fail();
+    if (!res.ok) return fail("exchange-" + res.status);
     const { access_token } = await res.json();
     if (!access_token || typeof access_token !== "string") return fail();
+    phase = "profile";
     const info = await fetch(resource, {
       redirect: "error",
       signal: AbortSignal.timeout(10000),
       headers: { Authorization: "Bearer " + access_token },
     });
-    if (!info.ok) return fail();
+    if (!info.ok) return fail("profile-" + info.status);
     const user = await info.json();
     if (
       user.client_id !== clientId ||
@@ -108,6 +116,7 @@ async function authenticate(
       !user.sub
     )
       return fail();
+    phase = "session";
     const token = nonce();
     await db.batch([
       db.prepare("DELETE FROM sessions WHERE id=?").bind(oldId),

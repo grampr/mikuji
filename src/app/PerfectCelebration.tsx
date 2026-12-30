@@ -398,7 +398,7 @@ export default function PerfectCelebration({ soundOn, onDone }: Props) {
   }, [soundOn, onDone]);
 
   const { flakes, rays } = useMemo(() => {
-    const rnd = mulberry32(2026);
+    const rnd = mulberry32(2027);
     return {
       flakes: Array.from({ length: 60 }, () => ({
         left: rnd() * 100,

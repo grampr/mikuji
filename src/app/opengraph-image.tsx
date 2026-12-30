@@ -106,7 +106,7 @@ export default async function Image(req: NextRequest) {
               color: "#b91c1c",
             }}
           >
-            一撃必中・新春おみくじ 2026
+            一撃必中・新春おみくじ 2027
           </div>
           <div
             style={{

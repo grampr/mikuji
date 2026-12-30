@@ -450,7 +450,7 @@ function HomeContent() {
             <br />
             <span className="text-3xl md:text-4xl">新春おみくじ</span>
             <br />
-            <span className="font-mincho text-2xl text-red-800">二〇二六</span>
+            <span className="font-mincho text-2xl text-red-800">二〇二七</span>
           </h1>
           <div className="font-mincho mt-6 space-y-4">
             <p className="text-sm text-gray-600">
@@ -470,7 +470,7 @@ function HomeContent() {
           <Account failed={searchParams.get("login") === "error"} />
         </div>
         <div className="absolute bottom-4 text-xs text-gray-400 font-mincho">
-          © 2026 Ultimate Omikuji
+          © 2027 Ultimate Omikuji
         </div>
       </div>
     );
@@ -593,7 +593,7 @@ function HomeContent() {
         shareUrl.searchParams.set("sig", sig);
       }
 
-      const text = `【一撃必中・新春おみくじ2026】\n私の運勢は「${payload.rank}」（精度: ${payload.score}%）でした。\n集中力で運命を切り拓け！ #一撃必中おみくじ`;
+      const text = `【一撃必中・新春おみくじ2027】\n私の運勢は「${payload.rank}」（精度: ${payload.score}%）でした。\n集中力で運命を切り拓け！ #一撃必中おみくじ`;
       const shareText = `${text}\n${shareUrl.toString()}`;
 
       if (typeof navigator.share === "function") {
@@ -626,7 +626,7 @@ function HomeContent() {
             {/* 札の頭：社名・御神籤・札番号 */}
             <header className="flex items-center justify-between border-b-2 border-double border-[#b91c1c] pb-2">
               <span className="font-mincho text-[11px] tracking-widest text-[#7f1d1d]">
-                令和八年
+                令和九年
                 <br />
                 新春
               </span>
