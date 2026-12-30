@@ -25,7 +25,7 @@ writeFileSync(
 );
 writeFileSync(
   "out/_headers",
-  "/*\n  Referrer-Policy: no-referrer\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n",
+  "/*\n  Referrer-Policy: same-origin\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n",
 );
 if (process.platform === "darwin") {
   execFileSync("afconvert", [
