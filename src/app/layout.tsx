@@ -15,28 +15,28 @@ const brush = Yuji_Syuku({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://mikuji.nehaverse.net"),
-  title: "一撃必中・新春おみくじ 2026",
+  metadataBase: new URL("https://mikuji.nhnh.jp"),
+  title: "一撃必中・新春おみくじ 2027",
   description:
     "集中力と反射神経で運命を切り拓く、体験型おみくじWebアプリ。",
   openGraph: {
-    title: "一撃必中・新春おみくじ 2026",
+    title: "一撃必中・新春おみくじ 2027",
     description:
       "集中力と反射神経で運命を切り拓く、体験型おみくじWebアプリ。",
-    url: "https://mikuji.nehaverse.net",
-    siteName: "一撃必中・新春おみくじ 2026",
+    url: "https://mikuji.nhnh.jp",
+    siteName: "一撃必中・新春おみくじ 2027",
     images: [
       {
         url: "/og-result.png",
         width: 1529,
         height: 768,
-        alt: "一撃必中・新春おみくじ 2026",
+        alt: "一撃必中・新春おみくじ 2027",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "一撃必中・新春おみくじ 2026",
+    title: "一撃必中・新春おみくじ 2027",
     description:
       "集中力と反射神経で運命を切り拓く、体験型おみくじWebアプリ。",
     images: ["/og-result.png"],

@@ -1,0 +1,9 @@
+{
+  "$schema":"node_modules/wrangler/config-schema.json",
+  "name":"nhnh-mikuji",
+  "vars":{"NHPORT_CLIENT_ID":"ZWtW6FoNimUWnijn"},
+  "pages_build_output_dir":"./out",
+  "compatibility_date":"2026-12-15",
+  "compatibility_flags":["nodejs_compat"],
+  "d1_databases":[{"binding":"DB","database_name":"nhnh-mikuji","database_id":"dbda7343-8f98-4b5b-8cb9-0f97b2fd26e3"}]
+}
