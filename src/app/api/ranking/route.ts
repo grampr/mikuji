@@ -20,13 +20,15 @@ export function GET(req: NextRequest) {
     mine: !!row.mine,
     rank: row.rank,
     score: Number(row.accuracy).toFixed(1),
+    perfect: !!row.perfect,
+    played: row.perfect ? row.played : null,
   }));
   const published = sub
     ? sql.prepare("SELECT name FROM ranking_names WHERE sub=?").get(sub)
     : null;
   return json({
     total: rows[0]?.total ?? 0,
-    leaders: results.slice(0, 20),
+    leaders: results.filter((r, i) => i < 20 || r.perfect),
     mine: results.find((r) => r.mine) ?? null,
     loggedIn: !!sub,
     published: published?.name ?? null,

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ProofCard, type Proof } from "./Proof";
 
 type Entry = {
   played: number;
@@ -9,7 +10,11 @@ type Entry = {
   seed: number;
   sig: string;
 };
-type Profile = { name: string | null; records: Entry[] };
+type Profile = {
+  name: string | null;
+  records: Entry[];
+  proof?: Proof | null;
+};
 
 export default function Account({ failed }: { failed: boolean }) {
   const [profile, setProfile] = useState<Profile>();
@@ -43,8 +48,10 @@ export default function Account({ failed }: { failed: boolean }) {
           <button className="rounded border border-red-800 px-4 py-2 font-bold text-red-800 hover:bg-red-50">
             nhportでログイン
           </button>
-          <p className="mt-2 text-xs text-gray-600">
+          <p className="mt-2 text-balance text-xs text-gray-600">
             ログインすると記録が残り、匿名でランキングに参加できます。
+            <br />
+            全弾必中（四回とも100%）の証明にもログインが必要です。
           </p>
         </form>
       ) : (
@@ -57,6 +64,7 @@ export default function Account({ failed }: { failed: boolean }) {
               </button>
             </form>
           </div>
+          {profile.proof && <ProofCard proof={profile.proof} />}
           <details className="mt-3 text-left">
             <summary className="cursor-pointer text-center font-bold text-red-800">
               私の記録（直近20件）

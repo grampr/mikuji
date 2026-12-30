@@ -1,6 +1,7 @@
 "use client";
 import Ranking from "./Ranking";
 import Account from "./Account";
+import { MyProof, ProofCheck } from "./Proof";
 import { explanationColumns } from "@/lib/columns";
 import { position } from "@/lib/gauge";
 import type { JSX } from "react";
@@ -229,6 +230,7 @@ const SakuraEffect = () => {
 
 function HomeContent() {
   const searchParams = useSearchParams();
+  const proofParam = searchParams.get("proof");
   const [view, setView] = useState<ViewState>("title");
   const [round, setRound] = useState(0);
   const [scores, setScores] = useState<number[]>([]);
@@ -469,6 +471,7 @@ function HomeContent() {
           <Ranking />
           <Account failed={searchParams.get("login") === "error"} />
         </div>
+        {proofParam && <ProofCheck key={proofParam} code={proofParam} />}
         <div className="absolute bottom-4 text-xs text-gray-400 font-mincho">
           © 2027 Ultimate Omikuji
         </div>
@@ -736,6 +739,11 @@ function HomeContent() {
           <p role="status" className="z-10 mt-6 font-mincho text-sm text-gray-700">
             {saved ? "「私の記録」に保存しました" : "ゲストでの参加のため、記録は保存されません"}
           </p>
+        )}
+        {saved && finalResult.avgScore === 100 && (
+          <div className="z-10 w-full max-w-md">
+            <MyProof />
+          </div>
         )}
         <div className="z-10 mt-5 flex w-full max-w-md flex-col justify-center gap-4 sm:max-w-2xl sm:flex-row">
           <button

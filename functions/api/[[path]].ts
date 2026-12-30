@@ -8,6 +8,14 @@ import {
 } from "node:crypto";
 import { FORTUNE_RANKS } from "../../src/app/fortunes";
 import { position } from "../../src/lib/gauge";
+import {
+  ownPerfectQuery,
+  perfectByIdQuery,
+  proofCode,
+  proofId,
+  verifyProof,
+  type PerfectRecord,
+} from "../../src/lib/proof";
 import { rankingQuery } from "../../src/lib/ranking";
 
 type Env = { DB: D1Database; NHPORT_CLIENT_ID?: string };
@@ -46,11 +54,15 @@ function redirect(location: string, ...cookies: string[]) {
   for (const item of cookies) response.headers.append("Set-Cookie", item);
   return response;
 }
-async function signer(db: D1Database) {
+async function signingKey(db: D1Database) {
   const key = await db
     .prepare("SELECT key FROM secrets WHERE id=1")
     .first<string>("key");
   if (!key) throw Error("Missing signing key");
+  return key;
+}
+async function signer(db: D1Database) {
+  const key = await signingKey(db);
   return (rank: string, score: string, seed: number) =>
     createHmac("sha256", key)
       .update(JSON.stringify([rank, score, String(seed)]))
@@ -337,13 +349,37 @@ export async function onRequest({
       .bind(sub)
       .all<{ played: number; rank: string; score: string; seed: number }>();
     const sign = await signer(db);
+    const perfect = await db
+      .prepare(ownPerfectQuery)
+      .bind(sub)
+      .first<PerfectRecord>();
     return json({
       name: player?.name,
+      proof: perfect
+        ? {
+            code: proofCode(await signingKey(db), perfect),
+            played: perfect.played,
+          }
+        : null,
       records: results.map((r) => ({
         ...r,
         sig: sign(r.rank, r.score, r.seed),
       })),
     });
+  }
+  if (route === "GET /api/proof") {
+    const code = url.searchParams.get("code");
+    const recordId = proofId(code);
+    const record =
+      recordId === null
+        ? null
+        : await db
+            .prepare(perfectByIdQuery)
+            .bind(recordId)
+            .first<PerfectRecord & { name: string }>();
+    if (!code || !record || !verifyProof(await signingKey(db), record, code))
+      return json({ ok: false }, 400);
+    return json({ ok: true, name: record.name, played: record.played });
   }
   if (route === "GET /api/ranking") {
     const today = Math.floor((now + 32400000) / 86400000) * 86400000 - 32400000;
@@ -360,6 +396,8 @@ export async function onRequest({
       name: r.name,
       place: r.place,
       score: Number(r.accuracy).toFixed(1),
+      perfect: !!r.perfect,
+      played: r.perfect ? r.played : null,
       mine: !!r.mine,
       rank: r.rank,
     }));
@@ -371,7 +409,7 @@ export async function onRequest({
       : null;
     return json({
       total: results[0]?.total ?? 0,
-      leaders: rows.slice(0, 20),
+      leaders: rows.filter((r, i) => i < 20 || r.perfect),
       mine: rows.find((r) => r.mine) ?? null,
       loggedIn: !!sub,
       published,

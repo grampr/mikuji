@@ -59,11 +59,15 @@ export function session(req: NextRequest) {
     { id: string; sub: string | null; name: string | null } | undefined;
 }
 
-export function sign(rank: string, score: string, seed: string | number) {
-  const key =
+export function signingKey() {
+  return (
     process.env.SIGNING_SECRET ||
-    String(db().prepare("SELECT key FROM secrets WHERE id=1").get()!.key);
-  return createHmac("sha256", key)
+    String(db().prepare("SELECT key FROM secrets WHERE id=1").get()!.key)
+  );
+}
+
+export function sign(rank: string, score: string, seed: string | number) {
+  return createHmac("sha256", signingKey())
     .update(JSON.stringify([rank, score, String(seed)]))
     .digest("hex");
 }
