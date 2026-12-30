@@ -88,7 +88,7 @@ async function authenticate(
         "Content-Type": "application/x-www-form-urlencoded",
         Accept: "application/json",
       },
-      redirect: "error",
+      redirect: "manual",
       signal: AbortSignal.timeout(10000),
       body: new URLSearchParams({
         grant_type: "authorization_code",
@@ -104,7 +104,7 @@ async function authenticate(
     if (!access_token || typeof access_token !== "string") return fail();
     phase = "profile";
     const info = await fetch(resource, {
-      redirect: "error",
+      redirect: "manual",
       signal: AbortSignal.timeout(10000),
       headers: { Authorization: "Bearer " + access_token },
     });
