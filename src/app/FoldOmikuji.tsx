@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { explanationColumns } from "@/lib/columns";
 import * as THREE from "three";
 
 export type FoldOmikujiData = {
@@ -182,30 +183,17 @@ const drawSlip = (
   };
 
   dashed(548);
-  ctx.font = `bold 20px ${mincho}`;
+  const columns = explanationColumns(data.translation);
+  const step = Math.min(48, 464 / columns.length);
+  const right = TEX_W / 2 + (columns.length * step) / 2;
+  ctx.font = `bold 22px ${mincho}`;
   ctx.fillStyle = RED;
-  drawVertical(ctx, "【解説】", 546, 566, 20, 22);
+  drawVertical(ctx, "解説", right, 566, 22, 28);
   ctx.font = `20px ${mincho}`;
   ctx.fillStyle = "#374151";
-  const perCol = 10;
-  let col = 0;
-  let row = 4;
-  let buf = "";
-  const flush = () => {
-    if (!buf) return;
-    drawVertical(ctx, buf, 546 - col * 36, 566 + (col === 0 ? 4 : 0) * 22, 20, 22);
-    buf = "";
-  };
-  for (const ch of data.translation) {
-    buf += ch;
-    row += 1;
-    if (row >= perCol) {
-      flush();
-      col += 1;
-      row = 0;
-    }
-  }
-  flush();
+  columns.forEach((line, i) => {
+    drawVertical(ctx, line, right - (i + 1) * step, 566, 20, Math.min(23, 222 / line.length));
+  });
   dashed(806);
 
   data.details.forEach((detail, i) => {

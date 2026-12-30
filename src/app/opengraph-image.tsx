@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { verifySig } from "@/lib/store";
 import { ImageResponse } from "next/og";
 import type { NextRequest } from "next/server";
 
@@ -9,26 +9,6 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 export const contentType = "image/png";
 export const size = { width: 1529, height: 768 };
-
-const secret = process.env.SIGNING_SECRET || "change-me";
-const makeSig = (rank: string, score: string, seed: string) =>
-  createHmac("sha256", secret)
-    .update(`${rank}:${score}:${seed}`)
-    .digest("hex");
-
-const verifySig = (
-  rank: string,
-  score: string,
-  seed: string,
-  sig: string | null
-) => {
-  if (!sig) return false;
-  const expected = Buffer.from(makeSig(rank, score, seed));
-  const actual = Buffer.from(sig);
-  return (
-    expected.length === actual.length && timingSafeEqual(expected, actual)
-  );
-};
 
 const fallbackImage = async () => {
   const filePath = path.join(process.cwd(), "public", "og-result.png");
@@ -49,9 +29,9 @@ const loadFont = async () => {
   ];
   for (const file of fontCandidates) {
     try {
-      const data = await fs.promises.readFile(file);
+      const data = await fs.promises.readFile(/* turbopackIgnore: true */ file);
       return data;
-    } catch (err) {
+    } catch {
       // try next candidate
     }
   }

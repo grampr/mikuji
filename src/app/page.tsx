@@ -1,4 +1,8 @@
 "use client";
+import Ranking from "./Ranking";
+import Account from "./Account";
+import { explanationColumns } from "@/lib/columns";
+import { position } from "@/lib/gauge";
 import type { JSX } from "react";
 
 export const dynamic = "force-dynamic";
@@ -197,7 +201,8 @@ const SakuraEffect = () => {
         Math.random() * 40 + 20
       }% ${Math.random() * 40 + 20}% ${Math.random() * 40 + 20}%`,
     }));
-    setPetals(generated);
+    const frame = requestAnimationFrame(() => setPetals(generated));
+    return () => cancelAnimationFrame(frame);
   }, []);
 
   if (!petals) return null;
@@ -267,10 +272,12 @@ function HomeContent() {
   }, [finalResult]);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const requestRef = useRef<number | null>(null);
-  const lastTimeRef = useRef<number | null>(null);
-  const speedRef = useRef(1);
-  const directionRef = useRef<1 | -1>(1);
+  const [signature, setSignature] = useState("");
+  const [saved, setSaved] = useState<boolean | null>(null);
+  const [gameError, setGameError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const pending = useRef(false);
+  const challenge = useRef({ token: "", offset: 0, start: 0 });
 
   const clearSharedParams = () => {
     if (typeof window === "undefined") return;
@@ -308,9 +315,11 @@ function HomeContent() {
         const json = await res.json();
         if (!json.ok) return;
         const matched = pickFortune(scoreNum, rank, variantNum);
+        setSignature(sig);
+        setSaved(null);
         setFinalResult({ ...matched, avgScore: scoreNum });
         setView("result");
-      } catch (err) {
+      } catch {
         return;
       }
     };
@@ -330,93 +339,80 @@ function HomeContent() {
     audio.play().catch(() => setIsAudioOn(false));
   }, [isAudioOn]);
 
-  const animateGauge = (timestamp: number) => {
-    if (lastTimeRef.current === null) {
-      lastTimeRef.current = timestamp;
-    }
-    const delta = (timestamp - lastTimeRef.current) / 1000; // seconds
-    const clampedDelta = Math.min(delta, 0.1); // avoid huge jumps when tab was inactive
-    lastTimeRef.current = timestamp;
-
-    // Convert to percent-per-second so different refresh rates feel the same.
-    const percentPerSecond = speedRef.current * 120;
-    const step = percentPerSecond * clampedDelta * directionRef.current;
-
-    setGaugeValue((prev) => {
-      let next = prev + step;
-      if (next >= 100 || next <= 0) {
-        directionRef.current = (directionRef.current * -1) as 1 | -1;
-        next = next >= 100 ? 100 : 0;
-      }
-      return next;
-    });
-    requestRef.current = requestAnimationFrame(animateGauge);
-  };
-
   useEffect(() => {
-    if (isAnimating) {
-      const baseSpeed = 2.0;
-      speedRef.current = baseSpeed + round * 1.2;
-      lastTimeRef.current = null;
-      requestRef.current = requestAnimationFrame(animateGauge);
-    } else if (requestRef.current) {
-      cancelAnimationFrame(requestRef.current);
+    if (!isAnimating) return;
+    const { offset, start } = challenge.current;
+    let frame: number;
+    function animate(timestamp: number) {
+      setGaugeValue(position(offset, round, timestamp - start));
+      frame = requestAnimationFrame(animate);
     }
-    return () => {
-      if (requestRef.current) {
-        cancelAnimationFrame(requestRef.current);
-      }
-    };
+    frame = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(frame);
   }, [isAnimating, round]);
 
-  const startRound = () => {
-    setGaugeValue(Math.random() * 100);
-    setSlashPos(null);
-    setIsAnimating(true);
-    directionRef.current = 1;
-  };
-
-  const startGame = () => {
-    setScores([]);
-    setRound(0);
-    setView("game");
-    clearSharedParams();
-    startRound();
-  };
-
-  const finishGame = (finalScores: number[]) => {
-    const avgScore =
-      finalScores.reduce((acc, value) => acc + value, 0) / finalScores.length;
-    const result = pickFortune(avgScore);
-    setFinalResult({ ...result, avgScore });
-    setView("shaking");
-    const perfect = finalScores.every((value) => value >= 100);
-    setTimeout(() => {
-      setView("result");
-      if (perfect) setShowPerfect(true);
-    }, 2500);
-  };
-
-  const handleStop = () => {
-    if (!isAnimating) return;
+  const play = async (start: boolean) => {
+    if (pending.current || (!start && !isAnimating)) return;
+    const sent = performance.now();
+    if (!start && sent - challenge.current.start < 95) return;
+    pending.current = true;
+    setBusy(true);
+    setGameError("");
     setIsAnimating(false);
-
-    const error = Math.abs(50 - gaugeValue);
-    let score = Math.max(0, 100 - error * 2);
-    if (error < 2) score = 100;
-
-    const newScores = [...scores, score];
-    setScores(newScores);
-    setSlashPos({ x: "50%", y: "50%" });
-
-    setTimeout(() => {
-      if (round < 3) {
-        setRound((current) => current + 1);
-        startRound();
-      } else {
-        finishGame(newScores);
+    if (start) {
+      clearSharedParams();
+      setScores([]);
+      setSaved(null);
+    } else {
+      setSlashPos({ x: "50%", y: "50%" });
+    }
+    try {
+      const response = await fetch("/api/game", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(start ? { start: true } : { token: challenge.current.token }),
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!response.ok) throw Error();
+      const data = await response.json();
+      const now = performance.now();
+      const nextStart = (sent + now) / 2 + data.delay;
+      if (!start) {
+        setGaugeValue(data.gauge);
+        setScores([...scores, data.score]);
       }
-    }, 1000);
+      if (data.result) {
+        const { average, rank, seed, sig, saved } = data.result;
+        const avgScore = Number(average);
+        setFinalResult({ ...pickFortune(avgScore,rank,seed), avgScore });
+        setSignature(sig);
+        setSaved(saved);
+        const perfect = [...scores, data.score].every(value => value === 100);
+        setTimeout(() => setView("shaking"), 1000);
+        setTimeout(() => {
+          setView("result");
+          setShowPerfect(perfect);
+          pending.current = false;
+          setBusy(false);
+        }, 3500);
+        return;
+      }
+      challenge.current = {token:data.token,offset:data.offset,start:nextStart};
+      setTimeout(() => {
+        setGaugeValue(position(data.offset,data.round,performance.now()-nextStart));
+        setRound(data.round);
+        setSlashPos(null);
+        setView("game");
+        setIsAnimating(true);
+        pending.current = false;
+        setBusy(false);
+      }, Math.max(0,nextStart-now));
+    } catch {
+      setView("title");
+      setGameError("通信エラーまたは時間切れです。もう一度お試しください。");
+      pending.current = false;
+      setBusy(false);
+    }
   };
 
   const roundNames = ["壱の太刀", "弐の太刀", "参の太刀", "奥義"];
@@ -439,7 +435,7 @@ function HomeContent() {
 
   if (view === "title") {
     content = (
-      <div className="washi-texture relative flex min-h-screen flex-col items-center justify-center overflow-hidden text-[#1f2937]">
+      <div className="washi-texture relative flex min-h-screen flex-col items-center justify-center overflow-hidden pb-10 pt-14 text-[#1f2937]">
         <SakuraEffect />
         <div className="waframe z-10 mx-4 max-w-md px-8 py-10 text-center">
           <span className="absolute left-6 top-6 h-3 w-3 rounded-full bg-red-700/30" />
@@ -463,12 +459,15 @@ function HomeContent() {
               流れる気を、中心（真）で断ち切れ。
             </p>
             <button
-              onClick={startGame}
+              onClick={() => play(true)} disabled={busy}
               className="rounded bg-red-700 px-10 py-3 text-xl font-bold tracking-widest text-white shadow-lg transition hover:scale-105 hover:bg-red-600"
             >
-              いざ、尋常に
+              {busy ? "準備中…" : "いざ、尋常に"}
             </button>
+            {gameError && <p role="alert" className="text-sm text-red-800">{gameError}</p>}
           </div>
+          <Ranking />
+          <Account failed={searchParams.get("login") === "error"} />
         </div>
         <div className="absolute bottom-4 text-xs text-gray-400 font-mincho">
           © 2026 Ultimate Omikuji
@@ -481,7 +480,7 @@ function HomeContent() {
     content = (
       <div
         className="washi-texture relative flex min-h-screen select-none flex-col items-center justify-center overflow-hidden cursor-pointer"
-        onPointerDown={handleStop}
+        onPointerDown={() => play(false)}
       >
         <SakuraEffect />
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-10">
@@ -585,21 +584,7 @@ function HomeContent() {
         seed: finalResult.seed,
       };
 
-      let sig: string | null = null;
-      try {
-        const res = await fetch("/api/sign", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
-        if (res.ok) {
-          const json = await res.json();
-          sig = json.sig ?? null;
-        }
-      } catch {
-        sig = null;
-      }
-
+      const sig = signature;
       const shareUrl = new URL(window.location.origin);
       shareUrl.searchParams.set("rank", payload.rank);
       shareUrl.searchParams.set("score", payload.score);
@@ -687,12 +672,11 @@ function HomeContent() {
 
             </section>
 
-            {/* 解説：幅を固定した縦書きブロック（右から左へ折り返す） */}
-            <section className="border-y border-dashed border-[#b91c1c]/50 py-3">
-              <p className="vertical-rl mx-auto h-[120px] w-full font-mincho text-[13px] leading-[1.9] text-gray-700">
-                <span className="font-bold text-[#b91c1c]">【解説】</span>
-                {finalResult.translation}
-              </p>
+            <section aria-label="解説" className="flex flex-row-reverse items-start justify-center gap-3 border-y border-dashed border-[#b91c1c]/50 py-4 font-mincho text-sm text-gray-700 sm:gap-4">
+              <h3 className="vertical-rl font-bold tracking-widest text-red-700">解説</h3>
+              {explanationColumns(finalResult.translation).map((line,i) => (
+                <span key={i} className="vertical-rl whitespace-nowrap">{line}</span>
+              ))}
             </section>
 
             {/* 下段：各項目を縦の欄で並べる */}
@@ -748,7 +732,12 @@ function HomeContent() {
         </div>
         )}
 
-        <div className="z-10 mt-8 flex w-full max-w-md flex-col justify-center gap-4 sm:max-w-2xl sm:flex-row">
+        {saved !== null && (
+          <p role="status" className="z-10 mt-6 font-mincho text-sm text-gray-700">
+            {saved ? "「私の記録」に保存しました" : "ゲストでの参加のため、記録は保存されません"}
+          </p>
+        )}
+        <div className="z-10 mt-5 flex w-full max-w-md flex-col justify-center gap-4 sm:max-w-2xl sm:flex-row">
           <button
             onClick={() => {
               clearSharedParams();
@@ -765,6 +754,7 @@ function HomeContent() {
             <Share2 size={18} /> 結果を共有
           </button>
         </div>
+        <Ranking />
         {showPerfect && (
           <PerfectCelebration soundOn={isAudioOn} onDone={closePerfect} />
         )}
@@ -781,7 +771,7 @@ function HomeContent() {
   }
   return (
     <>
-      <audio ref={audioRef} src="/syougatu.wav" loop preload="auto" />
+      <audio ref={audioRef} src={process.env.NEXT_PUBLIC_PAGES ? "/syougatu.m4a" : "/syougatu.wav"} loop preload="auto" />
       <button
         type="button"
         onClick={toggleAudio}

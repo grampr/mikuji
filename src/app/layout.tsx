@@ -15,7 +15,7 @@ const brush = Yuji_Syuku({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://mikuji.nehaverse.net"),
+  metadataBase: new URL("https://mikuji.nhnh.jp"),
   title: "一撃必中・新春おみくじ 2026",
   description:
     "集中力と反射神経で運命を切り拓く、体験型おみくじWebアプリ。",
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     title: "一撃必中・新春おみくじ 2026",
     description:
       "集中力と反射神経で運命を切り拓く、体験型おみくじWebアプリ。",
-    url: "https://mikuji.nehaverse.net",
+    url: "https://mikuji.nhnh.jp",
     siteName: "一撃必中・新春おみくじ 2026",
     images: [
       {

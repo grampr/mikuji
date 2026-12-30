@@ -3,27 +3,35 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next build && next start -H 0.0.0.0 -p 3000",
+    "dev": "next build && next start -H 127.0.0.1 -p 3000",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "callback": "node scripts/localhost.mjs",
+    "build:pages": "NEXT_PUBLIC_PAGES=1 next build && node scripts/pages.mjs",
+    "deploy:pages": "npm run build:pages && wrangler pages deploy out --project-name nhnh-mikuji --branch fix/omikuji-result-variety"
   },
   "dependencies": {
     "lucide-react": "^0.562.0",
-    "next": "16.1.1",
-    "react": "19.2.3",
-    "react-dom": "19.2.3",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "three": "^0.180.0"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261227.1",
     "@tailwindcss/postcss": "^4",
-    "@types/node": "^20",
+    "@types/node": "^24.19.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/three": "^0.180.0",
     "eslint": "^9",
-    "eslint-config-next": "16.1.1",
+    "eslint-config-next": "16.5.3",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wrangler": "^4.177.0"
+  },
+  "engines": {
+    "node": ">=24.0.0"
   }
 }
