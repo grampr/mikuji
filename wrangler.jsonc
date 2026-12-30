@@ -1,6 +1,7 @@
 {
   "$schema":"node_modules/wrangler/config-schema.json",
   "name":"nhnh-mikuji",
+  "vars":{"NHPORT_CLIENT_ID":"ZWtW6FoNimUWnijn"},
   "pages_build_output_dir":"./out",
   "compatibility_date":"2026-12-15",
   "compatibility_flags":["nodejs_compat"],
